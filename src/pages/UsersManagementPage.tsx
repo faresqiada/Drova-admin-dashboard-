@@ -677,7 +677,7 @@ export const UsersManagementPage: React.FC<UsersManagementPageProps> = ({ onNavi
                     type="email"
                     value={adminLoginEmail}
                     onChange={(e) => setAdminLoginEmail(e.target.value)}
-                    placeholder="admin@drova.delivery"
+                    placeholder="أدخل بريد المشرف المسجل في Firebase"
                     required
                     className="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-500"
                   />

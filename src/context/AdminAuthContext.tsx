@@ -4,6 +4,7 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   GoogleAuthProvider,
   signOut,
 } from 'firebase/auth';
@@ -99,14 +100,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           email: user.email || data.email || '',
           fullName: data.fullName || data.name || user.displayName || user.email || 'مشرف النظام',
           phone: data.phone || user.phoneNumber || '',
-          avatarUrl: user.photoURL || data.avatarUrl || data.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-          role: 'SUPER_ADMIN',
-          permissions: Array.isArray(data.permissions) && data.permissions.length > 0
-            ? data.permissions
-            : ['ALL_PERMISSIONS', 'FINANCIAL_CONTROL', 'SYSTEM_CONFIG', 'KYC_APPROVAL', 'USER_MANAGEMENT'],
+          avatarUrl: user.photoURL || data.avatarUrl || data.photoURL || '',
+          role: 'ADMIN',
+          permissions: Array.isArray(data.permissions) ? data.permissions : [],
           isActive: data.isActive !== false,
           lastLoginAt: new Date().toISOString(),
-          createdAt: data.createdAt || new Date().toISOString(),
+          createdAt: data.createdAt || '',
         };
         setCurrentAdmin(realAdminUser);
       } else {
@@ -156,6 +155,11 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setAuthErrorMessage(null);
     try {
       const provider = new GoogleAuthProvider();
+      const isMobileBrowser = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobileBrowser) {
+        await signInWithRedirect(auth, provider);
+        return;
+      }
       const result = await signInWithPopup(auth, provider);
       await checkUserAuthorization(result.user);
     } catch (e: any) {
@@ -203,7 +207,7 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const hasPermission = (permission: string) => {
     if (!isAdminVerified || !currentAdmin) return false;
-    if (currentAdmin.role === 'SUPER_ADMIN') return true;
+    if (currentAdmin.role === 'ADMIN') return true;
     return currentAdmin.permissions.includes('ALL_PERMISSIONS') || currentAdmin.permissions.includes(permission);
   };
 

@@ -477,7 +477,7 @@ export interface AdminUser {
   email: string;
   phone: string;
   avatarUrl: string;
-  role: 'SUPER_ADMIN' | 'OPERATIONS_MANAGER' | 'FINANCE_MANAGER' | 'SUPPORT_AGENT' | 'DISPATCHER';
+  role: 'ADMIN' | 'SUPER_ADMIN' | 'OPERATIONS_MANAGER' | 'FINANCE_MANAGER' | 'SUPPORT_AGENT' | 'DISPATCHER';
   permissions: string[];
   isActive: boolean;
   lastLoginAt: string;
