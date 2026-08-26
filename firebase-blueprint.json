@@ -1,0 +1,271 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Customer food delivery orders",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "customer": { "type": "object" },
+        "restaurant": { "type": "object" },
+        "captain": { "type": "object" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "serviceFee": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "status": { "type": "string" },
+        "timeline": { "type": "array" },
+        "deliveryDistanceKm": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["orderNumber", "status", "totalAmount"]
+    },
+    "Captain": {
+      "title": "Captain",
+      "description": "Delivery fleet captains and drivers",
+      "type": "object",
+      "properties": {
+        "captainCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "city": { "type": "string" },
+        "zone": { "type": "string" },
+        "vehicleType": { "type": "string" },
+        "vehiclePlate": { "type": "string" },
+        "isOnline": { "type": "boolean" },
+        "shiftMode": { "type": "string" },
+        "rating": { "type": "number" },
+        "walletBalance": { "type": "number" },
+        "kycStatus": { "type": "string" },
+        "documents": { "type": "object" }
+      },
+      "required": ["fullName", "phone", "kycStatus"]
+    },
+    "CaptainApproval": {
+      "title": "Captain Approval",
+      "description": "KYC document verification records for captains",
+      "type": "object",
+      "properties": {
+        "captainId": { "type": "string" },
+        "captainName": { "type": "string" },
+        "phone": { "type": "string" },
+        "status": { "type": "string" },
+        "documents": { "type": "object" },
+        "auditHistory": { "type": "array" }
+      },
+      "required": ["captainId", "status"]
+    },
+    "Restaurant": {
+      "title": "Restaurant",
+      "description": "Partner restaurants and cloud kitchens",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "nameAr": { "type": "string" },
+        "logo": { "type": "string" },
+        "phone": { "type": "string" },
+        "isOpen": { "type": "boolean" },
+        "rating": { "type": "number" },
+        "commissionRate": { "type": "number" },
+        "pendingSettlement": { "type": "number" },
+        "menuItems": { "type": "array" }
+      },
+      "required": ["name", "isOpen"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Registered app customers",
+      "type": "object",
+      "properties": {
+        "customerCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "walletBalance": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["fullName", "phone", "status"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Customer and captain support tickets",
+      "type": "object",
+      "properties": {
+        "ticketNumber": { "type": "string" },
+        "complainantName": { "type": "string" },
+        "category": { "type": "string" },
+        "subject": { "type": "string" },
+        "status": { "type": "string" },
+        "priority": { "type": "string" },
+        "messages": { "type": "array" }
+      },
+      "required": ["ticketNumber", "status", "category"]
+    },
+    "Rating": {
+      "title": "Rating",
+      "description": "Quality reviews for captains and restaurants",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "ratedPartyType": { "type": "string" },
+        "ratedPartyName": { "type": "string" },
+        "ratingScore": { "type": "number" },
+        "adminResponse": { "type": "string" }
+      },
+      "required": ["ratingScore", "ratedPartyType"]
+    },
+    "Wallet": {
+      "title": "Wallet",
+      "description": "Financial balance accounts",
+      "type": "object",
+      "properties": {
+        "ownerType": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "ownerPhone": { "type": "string" },
+        "balance": { "type": "number" }
+      },
+      "required": ["ownerName", "balance"]
+    },
+    "Settlement": {
+      "title": "Settlement",
+      "description": "Restaurant payout batches",
+      "type": "object",
+      "properties": {
+        "settlementNumber": { "type": "string" },
+        "restaurantName": { "type": "string" },
+        "netPayout": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["settlementNumber", "status"]
+    },
+    "SystemNotification": {
+      "title": "SystemNotification",
+      "description": "Broadcast notifications and alerts",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetGroup": { "type": "string" },
+        "isRead": { "type": "boolean" }
+      },
+      "required": ["title", "body"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Strict compliance audit trail",
+      "type": "object",
+      "properties": {
+        "adminName": { "type": "string" },
+        "action": { "type": "string" },
+        "resource": { "type": "string" },
+        "severity": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["action", "timestamp"]
+    },
+    "SystemConfiguration": {
+      "title": "SystemConfiguration",
+      "description": "Platform global pricing and operational flags",
+      "type": "object",
+      "properties": {
+        "deliveryFeePerKm": { "type": "number" },
+        "baseFare": { "type": "number" },
+        "captainCommissionRatePercent": { "type": "number" },
+        "surgeMultiplier": { "type": "number" }
+      },
+      "required": ["deliveryFeePerKm", "baseFare"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Platform administration users and RBAC roles",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string" },
+        "permissions": { "type": "array" }
+      },
+      "required": ["fullName", "email", "role"]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Central user accounts linked to Firebase Authentication and specific roles (Customer, Captain, Restaurant, Admin)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "fullName": { "type": "string" },
+        "role": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "fullName", "role", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserAccount",
+      "description": "Platform user accounts linked to Firebase Auth UID"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Orders collection"
+    },
+    "/captains/{captainId}": {
+      "schema": "Captain",
+      "description": "Captains fleet"
+    },
+    "/captain_approvals/{approvalId}": {
+      "schema": "CaptainApproval",
+      "description": "KYC requests"
+    },
+    "/restaurants/{restaurantId}": {
+      "schema": "Restaurant",
+      "description": "Restaurants and menus"
+    },
+    "/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Customers list"
+    },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "Support complaints"
+    },
+    "/ratings/{ratingId}": {
+      "schema": "Rating",
+      "description": "Quality ratings"
+    },
+    "/wallets/{walletId}": {
+      "schema": "Wallet",
+      "description": "User wallets"
+    },
+    "/settlements/{settlementId}": {
+      "schema": "Settlement",
+      "description": "Restaurant settlements"
+    },
+    "/notifications/{notifId}": {
+      "schema": "SystemNotification",
+      "description": "Broadcast notifications"
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Audit trail logs"
+    },
+    "/system_config/{configId}": {
+      "schema": "SystemConfiguration",
+      "description": "System configuration"
+    },
+    "/admin_users/{adminId}": {
+      "schema": "AdminUser",
+      "description": "Admin operators"
+    }
+  }
+}

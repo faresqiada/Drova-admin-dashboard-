@@ -1,0 +1,6 @@
+{
+  "name": "DROVA Admin Platform",
+  "description": "Production-ready Web Admin Dashboard for DROVA delivery platform featuring orders management, captain KYC, restaurant settlements, complaints resolution, financial analytics, and system configurations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
