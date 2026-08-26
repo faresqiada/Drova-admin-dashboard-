@@ -35,11 +35,18 @@ jobs:
       - name: Build production
         run: npm run build
 
-      - name: Preserve SPA fallback document
-        run: cp dist/index.html dist/404.html
+      - name: Preserve SPA fallback documents
+        run: |
+          cp dist/index.html dist/404.html
+          for route in dashboard orders restaurants captains finance complaints settings; do
+            mkdir -p "dist/$route"
+            cp dist/index.html "dist/$route/index.html"
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
