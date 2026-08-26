@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   User,
   onAuthStateChanged,
+  getRedirectResult,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -130,6 +131,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       checkUserAuthorization(user);
     });
 
+    getRedirectResult(auth).catch((err: any) => {
+      console.error('Google redirect result error:', err);
+      setAuthStatus('UNAUTHENTICATED');
+      setAuthErrorMessage(`فشل Google Sign-In بعد العودة من صفحة Google (${err?.code || 'unknown'}): ${err?.message || 'خطأ غير معروف'}`);
+    });
+
     return () => unsubscribe();
   }, [checkUserAuthorization]);
 
@@ -169,10 +176,12 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setAuthErrorMessage('تم إغلاق نافذة تسجيل الدخول عبر Google قبل إتمام العملية.');
       } else if (e?.code === 'auth/popup-blocked') {
         setAuthErrorMessage('تم حظر النافذة المنبثقة من قبل المتصفح. يرجى السماح بالنوافذ المنبثقة والمحاولة مجدداً.');
-      } else if (e?.code === 'auth/unauthorized-domain' || e?.code === 'auth/invalid-continue-uri') {
-        setAuthErrorMessage('نطاق التطبيق غير مدرج في Authorized Domains ضمن إعدادات Firebase Auth. يرجى التحقق من إعدادات النطاقات المصرح بها في مشروع Firebase.');
+      } else if (e?.code === 'auth/unauthorized-domain') {
+        setAuthErrorMessage(`Firebase رفض نطاق التطبيق (${e.code}). تأكد من إضافة faresqiada.github.io في Authorized Domains لمشروع drova-92fc8.`);
+      } else if (e?.code === 'auth/invalid-continue-uri') {
+        setAuthErrorMessage(`Firebase أعاد الخطأ ${e.code}: ${e.message || 'رابط متابعة غير صالح'}. لا يوجد رابط متابعة مخصص في الكود الحالي.`);
       } else {
-        setAuthErrorMessage(e?.message || 'فشل تسجيل الدخول باستخدام Google. يرجى المحاولة مرة أخرى.');
+        setAuthErrorMessage(`Firebase (${e?.code || 'unknown'}): ${e?.message || 'فشل تسجيل الدخول باستخدام Google.'}`);
       }
       throw e;
     }
