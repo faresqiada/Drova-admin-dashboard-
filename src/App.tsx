@@ -320,20 +320,14 @@ function AccessScreen() {
   );
 }
 
-class DashboardErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { message: string | null }
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { message: null };
+class DashboardErrorBoundary extends (React.Component as any) {
+  state = { message: null as string | null };
+
+  static getDerivedStateFromError(error: any) {
+    return { message: (error && error.message) || 'خطأ غير معروف' };
   }
 
-  static getDerivedStateFromError(error: Error) {
-    return { message: error?.message || 'خطأ غير معروف' };
-  }
-
-  componentDidCatch(error: Error) {
+  componentDidCatch(error: any) {
     console.error('Dashboard render error:', error);
   }
 
