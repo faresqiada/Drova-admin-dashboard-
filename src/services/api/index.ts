@@ -219,6 +219,15 @@ function normalizeOrder(raw: any): Order {
   } as Order;
 }
 
+/** Firestore rejects `undefined` values; drop them before writing a document. */
+function stripUndefined<T extends Record<string, any>>(value: T): T {
+  const out: Record<string, any> = {};
+  Object.entries(value).forEach(([key, val]) => {
+    if (val !== undefined) out[key] = val;
+  });
+  return out as T;
+}
+
 export const ordersApi = {
   async getOrders(params?: {
     search?: string;
@@ -306,7 +315,7 @@ export const ordersApi = {
     if (idx !== -1) ordersCache[idx] = updatedOrder;
 
     try {
-      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), updatedOrder);
+      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), stripUndefined(updatedOrder));
     } catch (e) {
       console.error('Failed to update order status in Firestore:', e);
     }
@@ -365,7 +374,7 @@ export const ordersApi = {
     if (idx !== -1) ordersCache[idx] = updatedOrder;
 
     try {
-      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), updatedOrder);
+      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), stripUndefined(updatedOrder));
     } catch (e) {
       console.error('Failed to assign captain to order in Firestore:', e);
     }
@@ -415,7 +424,7 @@ export const ordersApi = {
     if (idx !== -1) ordersCache[idx] = updatedOrder;
 
     try {
-      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), updatedOrder);
+      await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), stripUndefined(updatedOrder));
     } catch (e) {
       console.error('Failed to cancel order in Firestore:', e);
     }
