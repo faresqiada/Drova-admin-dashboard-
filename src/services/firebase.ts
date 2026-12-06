@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { initializeFirestore } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
 import firebaseConfigJson from '../../firebase-applet-config.json';
 
@@ -15,9 +15,12 @@ const firebaseConfig = {
 // Initialize Firebase App
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Initialize Firestore with default database on project drova-92fc8
-export const db = getFirestore(app);
+// Firestore over the default database of project drova-92fc8.
+// Long polling is auto-detected: on networks whose proxy breaks the WebChannel stream the SDK
+// falls back to plain HTTP requests instead of declaring the client offline.
+export const db = initializeFirestore(app, {
+  experimentalAutoDetectLongPolling: true,
+});
 
 // Initialize Firebase Auth
 export const auth = getAuth(app);
-
