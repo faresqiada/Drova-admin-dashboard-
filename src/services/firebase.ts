@@ -16,10 +16,11 @@ const firebaseConfig = {
 export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // Firestore over the default database of project drova-92fc8.
-// Long polling is auto-detected: on networks whose proxy breaks the WebChannel stream the SDK
-// falls back to plain HTTP requests instead of declaring the client offline.
+// Force long polling: on networks whose proxy holds the WebChannel stream open without ever
+// delivering data the SDK would otherwise go offline and serve stale cache. Long polling uses
+// ordinary HTTP requests that such proxies pass through.
 export const db = initializeFirestore(app, {
-  experimentalAutoDetectLongPolling: true,
+  experimentalForceLongPolling: true,
 });
 
 // Initialize Firebase Auth
