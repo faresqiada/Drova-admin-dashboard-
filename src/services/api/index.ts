@@ -174,6 +174,51 @@ export const recordAuditLog = async (
 // ==========================================
 // 1. Orders API Service
 // ==========================================
+/**
+ * Firestore documents written by other clients (or by hand) may miss fields the UI assumes.
+ * Normalise every order on read so a single incomplete document cannot break a whole page.
+ */
+function normalizeOrder(raw: any): Order {
+  const customer = raw?.customer ?? {};
+  const restaurant = raw?.restaurant ?? {};
+  const captain = raw?.captain;
+  return {
+    id: raw?.id ?? '',
+    orderNumber: raw?.orderNumber ?? '',
+    customer: {
+      name: customer.name ?? '',
+      phone: customer.phone ?? '',
+      address: customer.address ?? '',
+    },
+    restaurant: {
+      id: restaurant.id ?? '',
+      name: restaurant.name ?? '',
+      nameAr: restaurant.nameAr ?? restaurant.name ?? '',
+    },
+    captain: captain
+      ? { id: captain.id ?? '', name: captain.name ?? '', phone: captain.phone ?? '' }
+      : undefined,
+    items: Array.isArray(raw?.items) ? raw.items : [],
+    subtotal: Number(raw?.subtotal ?? 0),
+    deliveryFee: Number(raw?.deliveryFee ?? 0),
+    serviceFee: Number(raw?.serviceFee ?? 0),
+    tax: Number(raw?.tax ?? 0),
+    discount: Number(raw?.discount ?? 0),
+    totalAmount: Number(raw?.totalAmount ?? raw?.totalEgp ?? 0),
+    paymentMethod: raw?.paymentMethod ?? 'CASH',
+    paymentStatus: raw?.paymentStatus ?? 'PENDING',
+    status: raw?.status ?? 'pending',
+    timeline: Array.isArray(raw?.timeline) ? raw.timeline : [],
+    deliveryDistanceKm: Number(raw?.deliveryDistanceKm ?? 0),
+    estimatedDeliveryMinutes: Number(raw?.estimatedDeliveryMinutes ?? 0),
+    cancellationReason: raw?.cancellationReason,
+    rejectionReason: raw?.rejectionReason,
+    specialInstructions: raw?.specialInstructions,
+    createdAt: raw?.createdAt ?? '',
+    updatedAt: raw?.updatedAt ?? '',
+  } as Order;
+}
+
 export const ordersApi = {
   async getOrders(params?: {
     search?: string;
@@ -187,7 +232,7 @@ export const ordersApi = {
     try {
       const snap = await getDocs(collection(db, COLLECTIONS.ORDERS));
       if (!snap.empty) {
-        ordersCache = snap.docs.map((d) => d.data() as Order);
+        ordersCache = snap.docs.map((d) => normalizeOrder({ ...d.data(), id: d.id }));
       }
     } catch (e) {
       console.warn('Error fetching orders from Firestore:', e);
@@ -221,7 +266,7 @@ export const ordersApi = {
       const docRef = doc(db, COLLECTIONS.ORDERS, id);
       const snap = await getDoc(docRef);
       if (snap.exists()) {
-        return snap.data() as Order;
+        return normalizeOrder({ ...snap.data(), id: snap.id });
       }
     } catch (e) {
       console.warn('Error fetching order by ID from Firestore:', e);

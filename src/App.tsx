@@ -320,6 +320,44 @@ function AccessScreen() {
   );
 }
 
+class DashboardErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { message: string | null }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { message: null };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { message: error?.message || 'خطأ غير معروف' };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error('Dashboard render error:', error);
+  }
+
+  render() {
+    if (this.state.message) {
+      return (
+        <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+          <div className="max-w-lg rounded-2xl border border-red-900 bg-red-950/40 p-6 space-y-3">
+            <h2 className="text-base font-bold text-red-200">حصل خطأ في عرض هذه الصفحة</h2>
+            <p className="text-xs text-red-300/90 leading-relaxed break-words">{this.state.message}</p>
+            <button
+              onClick={() => this.setState({ message: null })}
+              className="rounded-xl bg-amber-500 text-slate-950 font-bold px-4 py-2 text-xs"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function AuthGate() {
   const { authStatus } = useAdminAuth();
   if (authStatus === 'AUTHENTICATED_ADMIN') return <MainDashboard />;
@@ -331,7 +369,9 @@ export default function App() {
     <ToastProvider>
       <ConfirmDialogProvider>
         <AdminAuthProvider>
-          <AuthGate />
+          <DashboardErrorBoundary>
+            <AuthGate />
+          </DashboardErrorBoundary>
         </AdminAuthProvider>
       </ConfirmDialogProvider>
     </ToastProvider>
