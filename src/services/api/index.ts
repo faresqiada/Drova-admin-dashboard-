@@ -198,7 +198,16 @@ function normalizeOrder(raw: any): Order {
     captain: captain
       ? { id: captain.id ?? '', name: captain.name ?? '', phone: captain.phone ?? '' }
       : undefined,
-    items: Array.isArray(raw?.items) ? raw.items : [],
+    items: Array.isArray(raw?.items)
+      ? raw.items.map((it: any) => ({
+          id: it?.id ?? '',
+          name: it?.name || it?.nameAr || '',
+          quantity: Number(it?.quantity ?? 1) || 0,
+          unitPrice: Number(it?.unitPrice ?? it?.price ?? 0) || 0,
+          options: Array.isArray(it?.options) ? it.options : undefined,
+          notes: it?.notes ?? it?.note ?? undefined,
+        }))
+      : [],
     subtotal: Number(raw?.subtotal ?? 0),
     deliveryFee: Number(raw?.deliveryFee ?? 0),
     serviceFee: Number(raw?.serviceFee ?? 0),
@@ -1553,7 +1562,7 @@ export const notificationsApi = {
     try {
       const snap = await getDocs(collection(db, COLLECTIONS.NOTIFICATIONS));
       if (!snap.empty) {
-        notificationsCache = snap.docs.map((d) => d.data() as SystemNotification);
+        notificationsCache = snap.docs.map((d) => ({ ...(d.data() as SystemNotification), id: d.id }));
       }
     } catch (e) {
       console.warn('Error fetching notifications from Firestore:', e);

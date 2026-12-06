@@ -297,7 +297,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                       )}
                     </div>
                     <span className="font-mono font-bold text-slate-200 shrink-0">
-                      {(item.unitPrice * item.quantity).toLocaleString('ar-EG')} ج.م
+                      {((Number(item.unitPrice) || 0) * (Number(item.quantity) || 0)).toLocaleString('ar-EG')} ج.م
                     </span>
                   </div>
                 ))}
