@@ -105,26 +105,49 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   const captainEarnings = totalDeliveryFees * ((config?.captainCommissionRatePercent ?? 80) / 100);
   const pendingSettlementsAmount = restaurants.reduce((acc, r) => acc + r.pendingSettlement, 0);
 
-  // Weekly Trend Chart Data
-  const ordersTrendData = [
-    { label: 'السبت', value: 42, secondaryValue: 28 },
-    { label: 'الأحد', value: 58, secondaryValue: 35 },
-    { label: 'الإثنين', value: 65, secondaryValue: 42 },
-    { label: 'الثلاثاء', value: 72, secondaryValue: 48 },
-    { label: 'الأربعاء', value: 89, secondaryValue: 60 },
-    { label: 'الخميس', value: 124, secondaryValue: 85 },
-    { label: 'الجمعة', value: 148, secondaryValue: 110 },
-  ];
+  // Weekly trend charts: counted from the orders Firestore actually returned, never a fixed series.
+  const weekdayLabels = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const lastSevenDays = (() => {
+    const today = new Date();
+    const days: { label: string; start: number; end: number }[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      days.push({
+        label: weekdayLabels[day.getDay()],
+        start: day.getTime(),
+        end: day.getTime() + 24 * 60 * 60 * 1000,
+      });
+    }
+    return days;
+  })();
 
-  const revenueTrendData = [
-    { label: 'السبت', value: 12400 },
-    { label: 'الأحد', value: 16800 },
-    { label: 'الإثنين', value: 19500 },
-    { label: 'الثلاثاء', value: 22400 },
-    { label: 'الأربعاء', value: 28900 },
-    { label: 'الخميس', value: 39500 },
-    { label: 'الجمعة', value: 48200 },
-  ];
+  const orderTimestamp = (order: Order): number => {
+    const raw = (order as unknown as { createdAt?: string }).createdAt || '';
+    const parsed = Date.parse(String(raw).replace(' ', 'T'));
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+
+  const ordersTrendData = lastSevenDays.map((day) => {
+    const dayOrders = orders.filter((o) => {
+      const t = orderTimestamp(o);
+      return t >= day.start && t < day.end;
+    });
+    return {
+      label: day.label,
+      value: dayOrders.length,
+      secondaryValue: dayOrders.filter((o) => o.status === 'completed' || o.status === 'delivered').length,
+    };
+  });
+
+  const revenueTrendData = lastSevenDays.map((day) => {
+    const total = orders
+      .filter((o) => {
+        const t = orderTimestamp(o);
+        return t >= day.start && t < day.end;
+      })
+      .reduce((acc, o) => acc + (o.totalAmount || 0), 0);
+    return { label: day.label, value: total };
+  });
 
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
