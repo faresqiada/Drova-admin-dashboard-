@@ -17,6 +17,7 @@ import {
 import { AdminRole, AdminUser } from '../types';
 import { useAdminAuth } from '../context/AdminAuthContext';
 import { useToast } from '../context/ToastContext';
+import { adminUsersApi } from '../services/api';
 
 export const AdminUsersPage: React.FC = () => {
   const { allAdmins, currentAdmin } = useAdminAuth();
@@ -36,12 +37,11 @@ export const AdminUsersPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<AdminRole>('OPERATIONS_MANAGER');
 
-  const handleAddAdmin = (e: React.FormEvent) => {
+  const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim() || !email.trim()) return;
 
-    const newAdmin: AdminUser = {
-      id: `adm-${Date.now()}`,
+    const payload = {
       fullName: fullName.trim(),
       email: email.trim(),
       phone: phone.trim() || '+20 100 000 0000',
@@ -49,7 +49,6 @@ export const AdminUsersPage: React.FC = () => {
       avatarUrl: `https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80`,
       isActive: true,
       lastLoginAt: 'لم يسجل دخول بعد',
-      createdAt: new Date().toISOString().substring(0, 10),
       permissions:
         role === 'SUPER_ADMIN'
           ? ['ALL']
@@ -58,12 +57,17 @@ export const AdminUsersPage: React.FC = () => {
           : ['VIEW_ORDERS', 'HANDLE_COMPLAINTS', 'REPLY_RATINGS'],
     };
 
-    setAdminsList([...adminsList, newAdmin]);
-    setIsAddModalOpen(false);
-    setFullName('');
-    setEmail('');
-    setPhone('');
-    success('تم إنشاء حساب المشرف وتعيين الصلاحيات بنجاح');
+    try {
+      const created = await adminUsersApi.createAdmin(payload as any);
+      setAdminsList((prev) => [...prev, created]);
+      setIsAddModalOpen(false);
+      setFullName('');
+      setEmail('');
+      setPhone('');
+      success('تم إنشاء حساب المشرف وتعيين الصلاحيات بنجاح');
+    } catch (err: any) {
+      error('فشل إنشاء حساب المشرف', err?.message || String(err));
+    }
   };
 
   const rolesCatalog: Array<{ role: AdminRole; label: string; desc: string; color: string }> = [

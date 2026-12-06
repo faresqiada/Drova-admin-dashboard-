@@ -70,6 +70,58 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
     loadData();
   };
 
+  const handleExportCsv = () => {
+    if (orders.length === 0) {
+      info('لا توجد طلبات لتصديرها بالفلتر الحالي');
+      return;
+    }
+
+    const headers = [
+      'رقم الطلب',
+      'العميل',
+      'هاتف العميل',
+      'العنوان',
+      'المطعم',
+      'الكابتن',
+      'المسافة (كم)',
+      'المبلغ الإجمالي',
+      'طريقة الدفع',
+      'حالة الدفع',
+      'الحالة',
+      'تاريخ الإنشاء',
+    ];
+
+    const rows = orders.map((o) => [
+      o.orderNumber,
+      o.customer?.name ?? '',
+      o.customer?.phone ?? '',
+      o.customer?.address ?? '',
+      o.restaurant?.nameAr || o.restaurant?.name || '',
+      o.captain?.name ?? '',
+      o.deliveryDistanceKm ?? '',
+      o.totalAmount ?? '',
+      o.paymentMethod ?? '',
+      o.paymentStatus ?? '',
+      o.status ?? '',
+      o.createdAt ?? '',
+    ]);
+
+    const escapeCell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const csv = '\uFEFF' + [headers, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `drova-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    info(`تم تصدير ${orders.length} طلب إلى ملف CSV`);
+  };
+
   const handleOrderUpdated = (updatedOrder: Order) => {
     setOrders((prev) => prev.map((o) => (o.id === updatedOrder.id ? updatedOrder : o)));
     setSelectedOrder(updatedOrder);
@@ -101,7 +153,7 @@ export const OrdersPage: React.FC<OrdersPageProps> = ({
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => info('تم تصدير تقرير الطلبات بتنسيق CSV')}
+            onClick={handleExportCsv}
             className="px-3.5 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2"
           >
             <Download className="w-4 h-4" />

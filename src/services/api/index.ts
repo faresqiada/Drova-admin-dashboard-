@@ -316,8 +316,11 @@ export const ordersApi = {
 
     try {
       await setDoc(doc(db, COLLECTIONS.ORDERS, orderId), stripUndefined(updatedOrder));
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to update order status in Firestore:', e);
+      const rollbackIdx = ordersCache.findIndex((o) => o.id === orderId);
+      if (rollbackIdx !== -1) ordersCache[rollbackIdx] = existing;
+      throw new Error(`لم يتم حفظ الحالة الجديدة في Firestore: ${e?.message || e}`);
     }
 
     await recordAuditLog(
@@ -1588,8 +1591,10 @@ export const notificationsApi = {
 
     try {
       await setDoc(doc(db, COLLECTIONS.NOTIFICATIONS, newNotif.id), newNotif);
-    } catch (e) {
+    } catch (e: any) {
       console.error('Failed to write notification to Firestore:', e);
+      notificationsCache = notificationsCache.filter((n) => n.id !== newNotif.id);
+      throw new Error(`لم يتم إرسال الإشعار إلى Firestore: ${e?.message || e}`);
     }
 
     await recordAuditLog(
@@ -1754,9 +1759,11 @@ export const adminUsersApi = {
     adminUsersCache = [...adminUsersCache, newAdmin];
 
     try {
-      await setDoc(doc(db, COLLECTIONS.ADMIN_USERS, newAdmin.id), newAdmin);
-    } catch (e) {
+      await setDoc(doc(db, COLLECTIONS.ADMIN_USERS, newAdmin.id), stripUndefined(newAdmin));
+    } catch (e: any) {
       console.error('Failed to create admin user in Firestore:', e);
+      adminUsersCache = adminUsersCache.filter((a) => a.id !== newAdmin.id);
+      throw new Error(`لم يتم حفظ المشرف الجديد في Firestore: ${e?.message || e}`);
     }
 
     await recordAuditLog(
