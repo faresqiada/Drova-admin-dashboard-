@@ -43,22 +43,6 @@ import {
   WalletTransaction,
   RoleRequest,
 } from '../../types';
-import {
-  mockAdminUsers,
-  mockAuditLogs,
-  mockCaptainApprovals,
-  mockCaptains,
-  mockComplaints,
-  mockCustomers,
-  mockNotifications,
-  mockOrders,
-  mockRatings,
-  mockRestaurants,
-  mockSettlements,
-  mockSystemConfig,
-  mockTransactions,
-  mockWallets,
-} from '../../mock/mockData';
 
 // Firestore collection names
 export const COLLECTIONS = {
@@ -81,21 +65,41 @@ export const COLLECTIONS = {
 };
 
 // In-Memory fallback caches to ensure ultra-fast UX while syncing with Firestore
+// Caches start empty: the dashboard only ever shows what Firestore actually returned.
 let usersCache: UserAccount[] = [];
-let ordersCache: Order[] = [...mockOrders];
-let captainsCache: Captain[] = [...mockCaptains];
-let captainApprovalsCache: CaptainApprovalRecord[] = [...mockCaptainApprovals];
-let restaurantsCache: Restaurant[] = [...mockRestaurants];
-let customersCache: Customer[] = [...mockCustomers];
-let complaintsCache: Complaint[] = [...mockComplaints];
-let ratingsCache: Rating[] = [...mockRatings];
-let walletsCache: Wallet[] = [...mockWallets];
-let transactionsCache: WalletTransaction[] = [...mockTransactions];
-let settlementsCache: RestaurantSettlement[] = [...mockSettlements];
-let notificationsCache: SystemNotification[] = [...mockNotifications];
-let auditLogsCache: AuditLog[] = [...mockAuditLogs];
-let configCache: SystemConfiguration = { ...mockSystemConfig };
-let adminUsersCache: AdminUser[] = [...mockAdminUsers];
+let ordersCache: Order[] = [];
+let captainsCache: Captain[] = [];
+let captainApprovalsCache: CaptainApprovalRecord[] = [];
+let restaurantsCache: Restaurant[] = [];
+let customersCache: Customer[] = [];
+let complaintsCache: Complaint[] = [];
+let ratingsCache: Rating[] = [];
+let walletsCache: Wallet[] = [];
+let transactionsCache: WalletTransaction[] = [];
+let settlementsCache: RestaurantSettlement[] = [];
+let notificationsCache: SystemNotification[] = [];
+let auditLogsCache: AuditLog[] = [];
+const emptySystemConfig: SystemConfiguration = {
+  deliveryFeePerKm: 0,
+  baseFare: 0,
+  minimumOrderAmount: 0,
+  minDeliveryFare: 0,
+  maxDeliveryRadiusKm: 0,
+  orderCancellationTimeoutMinutes: 0,
+  captainCommissionRatePercent: 0,
+  restaurantDefaultCommissionPercent: 0,
+  surgeMultiplier: 1,
+  maintenanceMode: false,
+  isMaintenanceMode: false,
+  autoAssignCaptains: false,
+  operationalZones: [],
+  currency: 'EGP',
+  operatingCities: [],
+  lastUpdatedBy: '',
+  lastUpdatedAt: '',
+};
+let configCache: SystemConfiguration = { ...emptySystemConfig };
+let adminUsersCache: AdminUser[] = [];
 
 let isInitialized = false;
 let initializationPromise: Promise<void> | null = null;

@@ -1,13 +1,287 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    function isAuthenticated() {
+
+    function signedIn() {
       return request.auth != null;
     }
 
+    function isAdmin() {
+      return signedIn() && request.auth.token.admin == true;
+    }
+
+    function roleOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+
+    function hasRole(roleName) {
+      return signedIn() && roleOf(request.auth.uid) == roleName;
+    }
+
+    // ===== users : UNCHANGED from published rules =====
+    match /users/{userId} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == userId);
+
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && request.resource.data.role == 'CUSTOMER'
+          && request.resource.data.keys().hasOnly(['role', 'email', 'full_name'])
+          && request.resource.data.email == request.auth.token.email);
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'displayName', 'phone', 'photoUrl', 'updatedAt'
+          ]));
+
+      allow delete: if isAdmin();
+    }
+
+    // ===== role_requests : UNCHANGED from published rules =====
+    match /role_requests/{requestId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.requesterUid == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.requesterUid == request.auth.uid
+        && request.resource.data.requestedRole in ['CAPTAIN', 'RESTAURANT']
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.keys().hasOnly([
+          'requesterUid', 'requestedRole', 'status', 'email', 'fullName',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.email == request.auth.token.email;
+
+      allow update: if isAdmin()
+        && resource.data.status == 'PENDING'
+        && request.resource.data.status in ['APPROVED', 'REJECTED']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'approvedByAdminUid', 'approvedAt', 'rejectedByAdminUid',
+          'rejectedAt', 'rejectionReason', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // ===== restaurants =====
+    // doc id == owner uid (one restaurant account = one restaurant)
+    match /restaurants/{restaurantId} {
+      allow read: if signedIn();
+
+      allow create: if isAdmin()
+        || (signedIn()
+          && restaurantId == request.auth.uid
+          && hasRole('RESTAURANT')
+          && request.resource.data.ownerUid == request.auth.uid
+          && request.resource.data.nameAr is string
+          && request.resource.data.nameAr.size() > 0
+          && request.resource.data.deliveryFeeEgp is number
+          && request.resource.data.deliveryFeeEgp >= 0);
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && restaurantId == request.auth.uid
+          && resource.data.ownerUid == request.auth.uid
+          && request.resource.data.ownerUid == resource.data.ownerUid
+          && request.resource.data.nameAr is string
+          && request.resource.data.nameAr.size() > 0
+          && request.resource.data.deliveryFeeEgp is number
+          && request.resource.data.deliveryFeeEgp >= 0);
+
+      allow delete: if isAdmin();
+    }
+
+    // ===== captains =====
+    // doc id == captain uid
+    match /captains/{captainId} {
+      allow read: if isAdmin()
+        || (signedIn() && captainId == request.auth.uid)
+        || hasRole('RESTAURANT');
+
+      allow create: if isAdmin()
+        || (signedIn()
+          && captainId == request.auth.uid
+          && hasRole('CAPTAIN')
+          && request.resource.data.approvalStatus == 'PENDING'
+          && request.resource.data.suspended == false
+          && request.resource.data.enabledForReceivingOrders is bool);
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && captainId == request.auth.uid
+          && request.resource.data.approvalStatus == resource.data.approvalStatus
+          && request.resource.data.suspended == resource.data.suspended
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'fullName', 'phone', 'vehicleType',
+            'enabledForReceivingOrders', 'rating', 'updatedAt'
+          ]));
+
+      allow delete: if isAdmin();
+    }
+
+    // ===== orders =====
+    match /orders/{orderId} {
+      function isCustomerOrder() {
+        return signedIn() && resource.data.customerId == request.auth.uid;
+      }
+      function isRestaurantOrder() {
+        return signedIn() && resource.data.restaurantId == request.auth.uid;
+      }
+      function isCaptainOrder() {
+        return signedIn()
+          && resource.data.get('captainId', null) == request.auth.uid;
+      }
+      function onlyChanged(keys) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+      }
+
+      allow read: if isAdmin()
+        || isCustomerOrder()
+        || isRestaurantOrder()
+        || isCaptainOrder()
+        || (hasRole('CAPTAIN')
+          && resource.data.status == 'READY_FOR_PICKUP'
+          && resource.data.get('captainId', null) == null);
+
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'CREATED'
+        && request.resource.data.orderNumber is string
+        && request.resource.data.restaurantId is string
+        && request.resource.data.totalEgp is number
+        && request.resource.data.totalEgp >= 0;
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.resource.data.customerId == resource.data.customerId
+          && request.resource.data.restaurantId == resource.data.restaurantId
+          && (
+            // customer cancels only while CREATED
+            (resource.data.customerId == request.auth.uid
+              && resource.data.status == 'CREATED'
+              && request.resource.data.status == 'CANCELLED'
+              && onlyChanged(['status', 'cancellationReason', 'timeline', 'updatedAt']))
+
+            // customer confirms receipt after delivery
+            || (resource.data.customerId == request.auth.uid
+              && resource.data.status == 'DELIVERED'
+              && request.resource.data.status == 'COMPLETED'
+              && onlyChanged(['status', 'timeline', 'updatedAt']))
+
+            // restaurant lifecycle
+            || (resource.data.restaurantId == request.auth.uid
+              && (
+                (resource.data.status == 'CREATED'
+                  && request.resource.data.status in ['RESTAURANT_CONFIRMED', 'REJECTED']
+                  && onlyChanged(['status', 'rejectionReason', 'timeline', 'updatedAt']))
+                || (resource.data.status == 'RESTAURANT_CONFIRMED'
+                  && request.resource.data.status == 'PREPARING'
+                  && onlyChanged(['status', 'timeline', 'updatedAt']))
+                || (resource.data.status == 'PREPARING'
+                  && request.resource.data.status == 'READY_FOR_PICKUP'
+                  && onlyChanged(['status', 'timeline', 'updatedAt']))
+              ))
+
+            // captain accepts an open ready order
+            || (hasRole('CAPTAIN')
+              && resource.data.status == 'READY_FOR_PICKUP'
+              && request.resource.data.status == 'CAPTAIN_ASSIGNED'
+              && request.resource.data.captainId == request.auth.uid
+              && onlyChanged(['status', 'captainId', 'captainName', 'captainPhone',
+                              'captainVehicleType', 'captainRating', 'captainCoordinates',
+                              'timeline', 'updatedAt']))
+
+            // assigned captain moves the order forward (pickup is proof-gated)
+            || (resource.data.get('captainId', null) == request.auth.uid
+              && (
+                (resource.data.status == 'CAPTAIN_ASSIGNED'
+                  && request.resource.data.status == 'PICKED_UP'
+                  && request.resource.data.pickupProofId is string
+                  && request.resource.data.pickupProof.captainId == request.auth.uid
+                  && request.resource.data.pickupProof.proofId == request.resource.data.pickupProofId
+                  && request.resource.data.pickupProof.validationStatus == 'VALIDATED'
+                  && onlyChanged(['status', 'pickupProofId', 'pickupProof', 'timeline', 'updatedAt']))
+                || (resource.data.status == 'PICKED_UP'
+                  && request.resource.data.status == 'ON_THE_WAY'
+                  && onlyChanged(['status', 'timeline', 'updatedAt']))
+                || (resource.data.status == 'ON_THE_WAY'
+                  && request.resource.data.status == 'DELIVERED'
+                  && onlyChanged(['status', 'timeline', 'updatedAt']))
+              ))
+          ));
+
+      allow delete: if isAdmin();
+
+      // ===== pickup proofs (subcollection of the order) =====
+      match /pickupProofs/{proofId} {
+        function parentOrder() {
+          return get(/databases/$(database)/documents/orders/$(orderId)).data;
+        }
+
+        allow read: if isAdmin()
+          || (signedIn() && parentOrder().customerId == request.auth.uid)
+          || (signedIn() && parentOrder().restaurantId == request.auth.uid)
+          || (signedIn() && parentOrder().get('captainId', null) == request.auth.uid);
+
+        allow create: if signedIn()
+          && request.resource.data.proofId == proofId
+          && request.resource.data.orderId == orderId
+          && request.resource.data.captainId == request.auth.uid
+          && request.resource.data.validationStatus == 'VALIDATED'
+          && request.resource.data.fileSizeBytes is number
+          && request.resource.data.fileSizeBytes > 0
+          && request.resource.data.fileSizeBytes <= 400000
+          && parentOrder().get('captainId', null) == request.auth.uid;
+
+        allow update, delete: if false;
+      }
+    }
+
+    // ===== assignments (created only by the admin approval transaction) =====
+    match /assignments/{assignmentId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.get('captainId', null) == request.auth.uid)
+        || (signedIn() && resource.data.get('restaurantId', null) == request.auth.uid);
+
+      allow create: if isAdmin();
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.get('captainId', null) == request.auth.uid
+          && request.resource.data.status in ['COMPLETED', 'CANCELLED']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    // ===== captain_assignment_requests =====
+    match /captain_assignment_requests/{requestId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.get('restaurantId', null) == request.auth.uid);
+
+      allow create: if signedIn()
+        && hasRole('RESTAURANT')
+        && request.resource.data.restaurantId == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.requestedCaptainCount is number
+        && request.resource.data.requestedCaptainCount > 0;
+
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'selectedCaptainIds', 'dedicatedCaptainIds',
+          'approvedByAdminUid', 'approvedAt',
+          'rejectedByAdminUid', 'rejectedAt', 'rejectionReason', 'updatedAt'
+        ]);
+
+      allow delete: if isAdmin();
+    }
+
     match /{document=**} {
-      allow read, write: if isAuthenticated() || true;
+      allow read, write: if false;
     }
   }
 }

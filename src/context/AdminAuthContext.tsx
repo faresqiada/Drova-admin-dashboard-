@@ -88,8 +88,17 @@ export const AdminAuthProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const rawRole = (data.role || '').toString().trim();
       setUserDocRole(rawRole || 'NOT_SPECIFIED');
 
-      // After authentication, read users/{firebaseUser.uid} from Firestore and allow access only when role === ADMIN.
-      const isAuthorizedAdmin = rawRole === 'ADMIN';
+      // The published Firestore rules authorise admins through the "admin" custom claim, so the
+      // dashboard accepts that claim or the legacy role === 'ADMIN' on users/{uid}.
+      let hasAdminClaim = false;
+      try {
+        const tokenResult = await user.getIdTokenResult();
+        hasAdminClaim = tokenResult.claims.admin === true;
+      } catch (claimError) {
+        console.warn('Could not read the admin claim from the ID token:', claimError);
+      }
+
+      const isAuthorizedAdmin = hasAdminClaim || rawRole === 'ADMIN';
 
       if (isAuthorizedAdmin) {
         setIsAdminVerified(true);
